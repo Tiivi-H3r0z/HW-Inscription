@@ -1,0 +1,244 @@
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+}
+
+.agenda-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Header */
+.agenda-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--indigo-deep);
+  color: white;
+  padding: 0.5rem 1.5rem;
+  flex-shrink: 0;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.logo {
+  height: 24px;
+}
+.patient-context {
+  display: flex;
+  flex-direction: column;
+}
+.context-label {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.patient-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.view-selector {
+  display: flex;
+  background-color: rgba(255,255,255,0.1);
+  border-radius: 6px;
+  padding: 2px;
+}
+.view-btn {
+  background: none;
+  border: none;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.view-btn.active, .view-btn:hover {
+  background-color: var(--card-bg);
+  color: var(--indigo-deep);
+}
+
+
+/* Date Navigation */
+.date-nav {
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+.nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.nav-btn:hover {
+    background-color: var(--app-bg);
+}
+.nav-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.date-range {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-left: 0.5rem;
+}
+
+
+/* Calendar Grid */
+.calendar-grid {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  grid-template-rows: auto 1fr;
+  overflow-y: auto;
+}
+
+.corner {
+  grid-column: 1;
+  grid-row: 1;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+
+.day-header {
+  grid-row: 1;
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.day-header:last-child {
+  border-right: none;
+}
+.day-name {
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-right: 0.5rem;
+}
+.day-number {
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 2px 6px;
+  border-radius: 99px;
+}
+.day-header.is-today .day-number {
+    background-color: var(--indigo-deep);
+    color: white;
+}
+
+.time-labels {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-color);
+}
+.time-label {
+  flex-grow: 1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+  position: relative;
+  top: -7px;
+}
+
+.grid-body {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(28, 30px); /* 30 min slots, 30px height */
+  position: relative;
+}
+
+.day-column {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+  border-right: 1px solid var(--border-color);
+}
+.day-column:last-child {
+  border-right: none;
+}
+
+.time-slot {
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.2s;
+  cursor: pointer;
+}
+.time-slot:nth-child(odd) {
+    border-bottom-style: dashed;
+}
+.time-slot:hover {
+    background-color: var(--indigo-soft);
+}
+
+/* Events */
+.event-item {
+  position: relative;
+  margin: 0 4px;
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: white;
+  font-size: 11px;
+  overflow: hidden;
+  cursor: pointer;
+  border-left: 3px solid rgba(0,0,0,0.3);
+  transition: filter 0.2s;
+}
+.event-item:hover {
+  filter: brightness(1.1);
+}
+
+.event-title-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.event-title {
+  font-weight: 600;
+  margin: 0 0 2px 0;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recurrence-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.event-participant {
+  margin: 0;
+  padding: 0;
+  opacity: 0.9;
+}

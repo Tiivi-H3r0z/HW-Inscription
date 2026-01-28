@@ -1,0 +1,10 @@
+
+<app-agenda (openEnrollment)="handleOpenEnrollment($event)"></app-agenda>
+
+@if (isModalVisible() && selectedActivity()) {
+  <app-enrollment-modal 
+    [activity]="selectedActivity()!"
+    (close)="handleClose()"
+    (confirm)="handleConfirm($event)">
+  </app-enrollment-modal>
+}

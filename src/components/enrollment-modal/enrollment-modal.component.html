@@ -1,0 +1,110 @@
+
+<div class="modal-backdrop">
+  <div class="modal-content">
+
+    <!-- HEADER -->
+    <header class="modal-header">
+      <div>
+        <h2 class="activity-title">{{ activity().name }}</h2>
+        <p class="activity-meta">{{ activity().date }} • {{ activity().time }}</p>
+      </div>
+      <div class="capacity-counter">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon">
+          <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.255 1.139.872 1.139h9.47Z" />
+        </svg>
+        <span>{{ enrolledCount() }} / {{ activity().capacity }} participants</span>
+      </div>
+    </header>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body">
+      <!-- DATE RANGE PICKER -->
+      <app-date-range-picker (datesChanged)="onDatesChanged($event)"></app-date-range-picker>
+
+      <!-- FOCUS PATIENT SECTION -->
+      @if (!focusPatient().isEnrolled) {
+        <section class="focus-patient-section">
+          <h3 class="section-title">Inscription proposée</h3>
+          <div class="patient-card">
+            <div class="patient-info">
+              <span class="patient-name">{{ focusPatient().name }}</span>
+              <span class="patient-meta">{{ focusPatient().room }} • {{ focusPatient().sector }}</span>
+            </div>
+            <div class="patient-alerts">
+              @for(alert of focusPatient().alerts; track alert.tooltip) {
+                <span class="alert-badge" [title]="alert.tooltip" [style.--alert-color]="alert.color">{{ alert.icon }}</span>
+              }
+            </div>
+            <div class="patient-actions">
+              @if (focusPatient().isEnrolled) {
+                <button class="btn-text-danger" (click)="toggleEnrollment(focusPatient().id)">
+                  Retirer de la liste
+                </button>
+              } @else {
+                <button class="btn btn-primary" (click)="toggleEnrollment(focusPatient().id)">
+                  Ajouter à la liste
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- SEARCH AND FILTER -->
+      <section class="search-filter-section">
+        <div class="search-wrapper">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon">
+            <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
+          </svg>
+          <input type="text" class="form-input" placeholder="Rechercher un patient..." [value]="searchTerm()" (input)="onSearch($event)">
+        </div>
+      </section>
+      
+      <!-- UNIFIED PARTICIPANT LIST -->
+      <div class="patient-list-container">
+        <div class="patient-list-header">
+          <span>Patient</span>
+          <span>Action</span>
+        </div>
+        <ul class="patient-list">
+          @for (patient of displayList(); track patient.id) {
+            <li class="patient-row" 
+                [class.is-enrolled]="patient.isEnrolled" 
+                [class.is-focus-patient]="patient.id === focusPatient().id">
+              <div class="patient-info">
+                <span class="patient-name">{{ patient.name }}</span>
+                <span class="patient-meta">{{ patient.room }} • {{ patient.sector }}</span>
+              </div>
+              <div class="patient-alerts">
+                @for(alert of patient.alerts; track alert.tooltip) {
+                  <span class="alert-badge" [title]="alert.tooltip" [style.--alert-color]="alert.color">{{ alert.icon }}</span>
+                }
+              </div>
+              <div class="patient-actions">
+                 <button class="btn-icon" [class.is-remove]="patient.isEnrolled" (click)="toggleEnrollment(patient.id)" [title]="patient.isEnrolled ? 'Retirer' : 'Inscrire'">
+                    @if (patient.isEnrolled) {
+                       <!-- Minus Icon -->
+                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4 8a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 0 1.5h-6.5A.75.75 0 0 1 4 8Z" clip-rule="evenodd" /></svg>
+                    } @else {
+                       <!-- Plus Icon -->
+                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+                    }
+                 </button>
+              </div>
+            </li>
+          } @empty {
+             <li class="empty-state">Aucun patient trouvé.</li>
+          }
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="modal-footer">
+      <button class="btn btn-outline" (click)="onCancel()">Annuler</button>
+      <button class="btn btn-primary" (click)="onConfirm()">Confirmer les inscriptions</button>
+    </footer>
+
+  </div>
+</div>

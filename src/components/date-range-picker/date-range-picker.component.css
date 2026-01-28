@@ -1,0 +1,119 @@
+
+.date-picker-container {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1.5rem;
+}
+
+.section-title {
+  font-size: 1.125rem; /* ~text-lg */
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
+}
+
+.controls-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.form-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-group > label {
+  font-size: 14px; /* text-sm */
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.input-with-icons {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.form-input {
+  height: 32px;
+  width: 160px;
+  box-sizing: border-box;
+  padding-left: 0.75rem;
+  padding-right: 56px; /* Space for 2 icons */
+  border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  border-radius: 6px;
+  font-size: 14px; /* text-sm */
+  color: var(--text-primary);
+  outline: none;
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.form-input:disabled {
+  background-color: var(--app-bg);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+.form-input:disabled + .icon-btn {
+    pointer-events: none;
+    color: var(--text-placeholder);
+}
+
+.form-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.form-input:focus {
+  box-shadow: 0 0 0 2px var(--indigo-deep);
+  border-color: var(--indigo-deep);
+}
+
+.icon-btn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.icon-btn:hover {
+  color: var(--text-primary);
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.clear-btn {
+  right: 28px;
+}
+.calendar-btn {
+  right: 0;
+}
+
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.checkbox-group label {
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.form-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--indigo-deep);
+  cursor: pointer;
+}

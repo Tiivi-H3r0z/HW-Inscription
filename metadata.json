@@ -1,0 +1,5 @@
+{
+  "name": "Evolucare - Patient Enrollment",
+  "description": "A modal interface for healthcare professionals to manage patient enrollment for scheduled activities. It features a streamlined, single-list view for adding and removing participants, with a special focus on a primary patient.",
+  "requestFramePermissions": []
+}

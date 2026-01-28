@@ -1,0 +1,329 @@
+
+/* Modal Layout & Backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  width: 90vw;
+  max-width: 800px;
+  height: 90vh;
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* Modal Header */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.activity-title {
+  font-size: 1.25rem; /* text-xl */
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.activity-meta {
+  font-size: 12px; /* text-xs */
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.capacity-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--app-bg);
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  font-size: 12px; /* text-xs */
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.capacity-counter .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Modal Body */
+.modal-body {
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem 0;
+  /* No uppercase as per styleguide */
+}
+
+/* Focus Patient Section */
+.focus-patient-section {
+  margin-bottom: 1.5rem;
+}
+
+.patient-card {
+  background-color: var(--indigo-soft);
+  border: 1px solid var(--indigo-deep);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* Search & Filter Section */
+.search-filter-section {
+  margin-bottom: 1rem;
+}
+
+.search-wrapper {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-placeholder);
+}
+
+.form-input {
+  height: 32px;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 2.25rem;
+  padding-right: 0.75rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  border-radius: 6px;
+  font-size: 14px; /* text-sm */
+  color: var(--text-primary);
+  outline: none;
+  transition: box-shadow 0.2s;
+}
+
+.form-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.form-input:focus {
+  box-shadow: 0 0 0 2px var(--indigo-deep);
+  border-color: var(--indigo-deep);
+}
+
+/* Unified Patient List */
+.patient-list-container {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.patient-list-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background-color: #f9fafb; /* slate-50 */
+  border-bottom: 1px solid var(--border-color);
+}
+.patient-list-header span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.patient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  max-height: 300px; /* Example height */
+}
+
+.patient-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.2s;
+  border-left: 3px solid transparent;
+}
+
+.patient-row:hover {
+  background-color: #f0f9ff; /* blue-50/50 */
+}
+
+.patient-row:last-child {
+  border-bottom: none;
+}
+
+.patient-row.is-enrolled {
+  background-color: var(--success-bg);
+}
+
+.patient-row.is-focus-patient.is-enrolled {
+  border-left: 3px solid var(--indigo-deep);
+}
+
+
+.patient-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.patient-name {
+  font-size: 12px; /* text-xs */
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.patient-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.patient-alerts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.alert-badge {
+  color: var(--alert-color);
+  background-color: color-mix(in srgb, var(--alert-color) 15%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: help;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.patient-actions {
+  display: flex;
+  align-items: center;
+}
+.btn-text-danger {
+  background: none;
+  border: none;
+  color: var(--error-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem;
+}
+.btn-text-danger:hover {
+  text-decoration: underline;
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-icon:hover {
+  border-color: var(--indigo-deep);
+  color: var(--indigo-deep);
+}
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-icon.is-remove {
+  background-color: var(--error-bg);
+  border-color: var(--error-text);
+  color: var(--error-text);
+}
+.btn-icon.is-remove:hover {
+  opacity: 0.8;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* Modal Footer */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+  background-color: #f9fafb; /* slate-50 */
+  flex-shrink: 0;
+}
+
+/* Button Styles from app.component.css, adapted for this component */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 1rem;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background-color: var(--indigo-deep);
+  color: white;
+  border-color: var(--indigo-deep);
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+.btn-outline {
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+.btn-outline:hover {
+  border-color: var(--text-secondary);
+}

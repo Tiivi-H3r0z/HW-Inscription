@@ -1,0 +1,88 @@
+
+<div class="agenda-container">
+  <!-- HEADER -->
+  <header class="agenda-header">
+    <div class="header-left">
+      <img src="https://www.evolucare.com/wp-content/uploads/2023/10/logo-evolucare-baseline-quadri.svg" alt="Evolucare Logo" class="logo">
+      <div class="patient-context">
+        <span class="context-label">Agenda du patient:</span>
+        <span class="patient-name">BOUCHER FRANCOIS</span>
+      </div>
+    </div>
+    <div class="header-right">
+       <div class="view-selector">
+        <button class="view-btn">Journée</button>
+        <button class="view-btn active">Semaine</button>
+        <button class="view-btn">Mois</button>
+        <button class="view-btn">Agenda</button>
+        <button class="view-btn">Planning de la semaine</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DATE NAVIGATION -->
+  <div class="date-nav">
+     <div class="nav-controls">
+        <button class="nav-btn" (click)="previousWeek()" title="Semaine précédente">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M9.78 4.22a.75.75 0 0 1 0 1.06L7.06 8l2.72 2.72a.75.75 0 1 1-1.06 1.06L5.47 8.53a.75.75 0 0 1 0-1.06l3.25-3.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>
+        </button>
+        <button class="nav-btn" (click)="nextWeek()" title="Semaine suivante">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M6.22 4.22a.75.75 0 0 0 0 1.06L8.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L10.53 8.53a.75.75 0 0 0 0-1.06L7.28 4.22a.75.75 0 0 0-1.06 0Z" clip-rule="evenodd" /></svg>
+        </button>
+        <span class="date-range">{{ dateRangeDisplay() }}</span>
+     </div>
+  </div>
+
+  <!-- CALENDAR GRID -->
+  <div class="calendar-grid">
+    <!-- Empty corner -->
+    <div class="corner"></div>
+    
+    <!-- Day Headers -->
+    @for (day of weekDays(); track day) {
+      <div class="day-header" [class.is-today]="isToday(day)">
+        <span class="day-name">{{ day | date:'EEEE':'':'fr-FR' }}</span>
+        <span class="day-number">{{ day | date:'d' }}</span>
+      </div>
+    }
+
+    <!-- Time Labels -->
+    <div class="time-labels">
+      @for(time of TIME_LABELS; track time) {
+        <div class="time-label">{{ time }}</div>
+      }
+    </div>
+
+    <!-- Grid Body -->
+    <div class="grid-body">
+      <!-- Background grid lines -->
+      @for (day of weekDays(); track day; let dayIndex = $index) {
+        <div class="day-column" [style.grid-column]="dayIndex + 1">
+           @for(hour of HOURS; track hour) {
+              <div class="time-slot" (click)="onSlotClick(day, hour)"></div>
+           }
+        </div>
+      }
+
+      <!-- Events -->
+      @for (event of eventsForWeek(); track event.id) {
+        <div class="event-item" [style]="getEventStyle(event)" (click)="onEventClick(event)">
+            <div class="event-title-line">
+              <p class="event-title">{{ event.title }} ({{ event.participants.length }})</p>
+              @if(event.recurrence) {
+                <svg class="recurrence-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [attr.title]="event.recurrenceEndDate ? 'Récurrence avec date de fin' : 'Récurrence sans date de fin'">
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                  <path d="M21 3v5h-5"/>
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                  <path d="M3 21v-5h5"/>
+                </svg>
+              }
+            </div>
+            @for(p of event.participants; track p) {
+              <p class="event-participant">- {{ p }}</p>
+            }
+        </div>
+      }
+    </div>
+  </div>
+</div>
