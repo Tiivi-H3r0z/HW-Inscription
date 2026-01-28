@@ -1,6 +1,6 @@
 
-<div class="modal-backdrop">
-  <div class="modal-content">
+<div class="modal-backdrop" (click)="onCancel()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
 
     <!-- HEADER -->
     <header class="modal-header">
@@ -8,102 +8,159 @@
         <h2 class="activity-title">{{ activity().name }}</h2>
         <p class="activity-meta">{{ activity().date }} • {{ activity().time }}</p>
       </div>
-      <div class="capacity-counter">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon">
-          <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.255 1.139.872 1.139h9.47Z" />
-        </svg>
-        <span>{{ enrolledCount() }} / {{ activity().capacity }} participants</span>
-      </div>
     </header>
 
     <!-- MODAL BODY -->
     <div class="modal-body">
-      <!-- DATE RANGE PICKER -->
-      <app-date-range-picker (datesChanged)="onDatesChanged($event)"></app-date-range-picker>
-
       <!-- FOCUS PATIENT SECTION -->
-      @if (!focusPatient().isEnrolled) {
-        <section class="focus-patient-section">
-          <h3 class="section-title">Inscription proposée</h3>
-          <div class="patient-card">
-            <div class="patient-info">
-              <span class="patient-name">{{ focusPatient().name }}</span>
-              <span class="patient-meta">{{ focusPatient().room }} • {{ focusPatient().sector }}</span>
-            </div>
-            <div class="patient-alerts">
-              @for(alert of focusPatient().alerts; track alert.tooltip) {
-                <span class="alert-badge" [title]="alert.tooltip" [style.--alert-color]="alert.color">{{ alert.icon }}</span>
-              }
-            </div>
-            <div class="patient-actions">
-              @if (focusPatient().isEnrolled) {
-                <button class="btn-text-danger" (click)="toggleEnrollment(focusPatient().id)">
-                  Retirer de la liste
-                </button>
-              } @else {
-                <button class="btn btn-primary" (click)="toggleEnrollment(focusPatient().id)">
-                  Ajouter à la liste
-                </button>
-              }
-            </div>
-          </div>
-        </section>
-      }
-
-      <!-- SEARCH AND FILTER -->
-      <section class="search-filter-section">
-        <div class="search-wrapper">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon">
-            <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
-          </svg>
-          <input type="text" class="form-input" placeholder="Rechercher un patient..." [value]="searchTerm()" (input)="onSearch($event)">
-        </div>
-      </section>
-      
-      <!-- UNIFIED PARTICIPANT LIST -->
-      <div class="patient-list-container">
-        <div class="patient-list-header">
-          <span>Patient</span>
-          <span>Action</span>
-        </div>
-        <ul class="patient-list">
-          @for (patient of displayList(); track patient.id) {
-            <li class="patient-row" 
-                [class.is-enrolled]="patient.isEnrolled" 
-                [class.is-focus-patient]="patient.id === focusPatient().id">
+      @if (focusPatient(); as fp) {
+        @if (!fp.isEnrolled) {
+          <section class="focus-patient-section">
+            <h3 class="section-label">Inscription du patient</h3>
+            <div class="patient-card">
               <div class="patient-info">
-                <span class="patient-name">{{ patient.name }}</span>
-                <span class="patient-meta">{{ patient.room }} • {{ patient.sector }}</span>
+                <span class="patient-name"><strong>{{ fp.lastName }}</strong> {{ fp.firstName }}</span>
+                <span class="patient-meta">{{ fp.room }} • {{ fp.sector }}</span>
               </div>
               <div class="patient-alerts">
-                @for(alert of patient.alerts; track alert.tooltip) {
+                @for(alert of fp.alerts; track alert.tooltip) {
                   <span class="alert-badge" [title]="alert.tooltip" [style.--alert-color]="alert.color">{{ alert.icon }}</span>
                 }
               </div>
               <div class="patient-actions">
-                 <button class="btn-icon" [class.is-remove]="patient.isEnrolled" (click)="toggleEnrollment(patient.id)" [title]="patient.isEnrolled ? 'Retirer' : 'Inscrire'">
-                    @if (patient.isEnrolled) {
-                       <!-- Minus Icon -->
-                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4 8a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 0 1.5h-6.5A.75.75 0 0 1 4 8Z" clip-rule="evenodd" /></svg>
-                    } @else {
-                       <!-- Plus Icon -->
-                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
-                    }
-                 </button>
+                <button class="btn btn-primary" (click)="toggleEnrollment(fp.id)">
+                  Ajouter à la liste
+                </button>
               </div>
-            </li>
-          } @empty {
-             <li class="empty-state">Aucun patient trouvé.</li>
+            </div>
+          </section>
+        }
+      }
+
+      <!-- RECURRENCE SCOPE SECTION -->
+      @if(activity().isRecurring) {
+        <section class="recurrence-section">
+          <h3 class="section-title">Portée de l'inscription</h3>
+
+          <div class="recurrence-info">
+             <span class="info-icon">🗓️</span>
+             <p><strong>Récurrence :</strong> {{ recurrenceDescription() }}</p>
+          </div>
+        
+          <div class="enrollment-options">
+            <div class="radio-option" (click)="enrollmentType.set('single')">
+              <input type="radio" id="enroll-single" name="enrollmentType" value="single" [checked]="enrollmentType() === 'single'">
+              <label for="enroll-single">
+                <span class="radio-title">Uniquement à cette séance</span>
+                <span class="radio-description">L'inscription ne s'appliquera qu'à la séance du {{ activity().date }}.</span>
+              </label>
+            </div>
+            
+            <div class="radio-option" (click)="enrollmentType.set('series')">
+               <input type="radio" id="enroll-series" name="enrollmentType" value="series" [checked]="enrollmentType() === 'series'">
+               <label for="enroll-series">
+                <span class="radio-title">Pour cette séance et les suivantes</span>
+                <span class="radio-description">Inscrire le patient à une série de séances.</span>
+              </label>
+            </div>
+          </div>
+
+          @if (enrollmentType() === 'series') {
+            <div class="series-options">
+              <h4 class="series-options-label">Fin de l'inscription</h4>
+              <div class="radio-option" (click)="seriesEndType.set('indefinite')">
+                <input type="radio" id="end-indefinite" name="seriesEndType" value="indefinite" [checked]="seriesEndType() === 'indefinite'">
+                <label for="end-indefinite">
+                  <span class="radio-title">Sans date de fin</span>
+                </label>
+              </div>
+              <div class="radio-option" (click)="seriesEndType.set('count')">
+                <input type="radio" id="end-count" name="seriesEndType" value="count" [checked]="seriesEndType() === 'count'">
+                <label for="end-count" class="radio-label-inline">
+                  <span class="radio-title">Après</span>
+                  <input type="number" class="form-input-inline" min="1" [value]="seriesSessionCount()" (input)="onSeriesCountInput($event)" (click)="$event.stopPropagation()">
+                  <span class="radio-title">séance(s)</span>
+                </label>
+              </div>
+              <div class="radio-option" (click)="seriesEndType.set('date')">
+                <input type="radio" id="end-date" name="seriesEndType" value="date" [checked]="seriesEndType() === 'date'">
+                <label for="end-date" class="radio-label-inline">
+                   <span class="radio-title">Le</span>
+                   <input type="date" class="form-input-inline" [value]="seriesEndDate()" (input)="onSeriesDateInput($event)" (click)="$event.stopPropagation()">
+                </label>
+              </div>
+            </div>
           }
-        </ul>
-      </div>
+        </section>
+      }
+
+      <!-- PATIENT ENROLLMENT SECTION -->
+      <section class="patient-enrollment-section">
+        
+        <div class="patient-list-container">
+          <div class="search-container">
+            <!-- 1. Search Input (Gray background per request) -->
+            <div class="search-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon">
+                <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 M10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
+              </svg>
+              <input type="text" class="form-input" placeholder="Rechercher un patient..." [value]="searchTerm()" (input)="onSearch($event)">
+            </div>
+
+            <!-- 2. Capacity Counter -->
+            <div class="list-capacity-counter">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon">
+                  <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.255 1.139.872 1.139h9.47Z" />
+              </svg>
+              <span class="counter-text"><strong>{{ enrolledCount() }} / {{ activity().capacity }}</strong> inscrits</span>
+            </div>
+
+            <!-- 3. Add Button (Right Aligned) -->
+            <button class="btn btn-primary btn-add-patient">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+              <span>Ajouter un patient</span>
+            </button>
+          </div>
+          
+          <ul class="patient-list">
+            <li class="patient-list-header">
+              <span>Patient</span>
+              <span>Service</span>
+              <span>Médecin responsable</span>
+              <span>Lit</span>
+              <span></span> <!-- Action column placeholder -->
+            </li>
+            @for (patient of enrolledDisplayList(); track patient.id) {
+              <li class="patient-row" 
+                  [class.is-focus-patient]="focusPatient() && patient.id === focusPatient()!.id">
+                <div class="patient-col name">
+                  <span><strong>{{ patient.lastName }}</strong> {{ patient.firstName }}</span>
+                  <span class="patient-subline">{{ patient.gender }} • né(e) le {{ patient.birthDate }}</span>
+                </div>
+                <div class="patient-col service">{{ patient.service }}</div>
+                <div class="patient-col doctor">{{ patient.responsibleDoctor }}</div>
+                <div class="patient-col room">{{ patient.room }}</div>
+                <div class="patient-col actions">
+                  <button class="btn-icon is-remove" (click)="toggleEnrollment(patient.id)" title="Supprimer l'inscription">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.75.75 0 0 0 .746.725h3.196a.75.75 0 0 0 .746-.725l.66-6.6a.75.75 0 0 0-1.492-.15l-.66 6.6H5.808l-.66-6.6a.75.75 0 0 0-1.492.15Z"/></svg>
+                  </button>
+                </div>
+              </li>
+            }
+
+            @if (enrolledDisplayList().length === 0) {
+               <li class="empty-state">Aucun patient inscrit.</li>
+            }
+          </ul>
+        </div>
+      </section>
 
     </div>
 
     <!-- FOOTER -->
     <footer class="modal-footer">
       <button class="btn btn-outline" (click)="onCancel()">Annuler</button>
-      <button class="btn btn-primary" (click)="onConfirm()">Confirmer les inscriptions</button>
+      <button class="btn btn-primary" (click)="onConfirm()" [disabled]="!hasChanges()">Confirmer les inscriptions</button>
     </footer>
 
   </div>

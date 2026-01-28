@@ -1,9 +1,14 @@
 
-<app-agenda (openEnrollment)="handleOpenEnrollment($event)"></app-agenda>
+<app-agenda 
+  [viewMode]="viewMode()"
+  (openEnrollment)="handleOpenEnrollment($event)"
+  (viewModeChanged)="handleViewModeChange($event)">
+</app-agenda>
 
 @if (isModalVisible() && selectedActivity()) {
   <app-enrollment-modal 
     [activity]="selectedActivity()!"
+    [focusPatient]="viewMode() === 'patient' ? mockFocusPatient : null"
     (close)="handleClose()"
     (confirm)="handleConfirm($event)">
   </app-enrollment-modal>

@@ -4,9 +4,22 @@
   <header class="agenda-header">
     <div class="header-left">
       <img src="https://www.evolucare.com/wp-content/uploads/2023/10/logo-evolucare-baseline-quadri.svg" alt="Evolucare Logo" class="logo">
+      <div class="mode-toggle">
+        <button 
+          class="mode-btn" 
+          [class.active]="viewMode() === 'patient'"
+          (click)="viewModeChanged.emit('patient')">
+          Inscription Patient
+        </button>
+        <button 
+          class="mode-btn" 
+          [class.active]="viewMode() === 'activities'"
+          (click)="viewModeChanged.emit('activities')">
+          Agenda Activités
+        </button>
+      </div>
       <div class="patient-context">
-        <span class="context-label">Agenda du patient:</span>
-        <span class="patient-name">BOUCHER FRANCOIS</span>
+        <span class="agenda-title">{{ agendaTitle() }}</span>
       </div>
     </div>
     <div class="header-right">
@@ -81,6 +94,15 @@
             @for(p of event.participants; track p) {
               <p class="event-participant">- {{ p }}</p>
             }
+            <p class="event-recurrence-type">
+                @if (event.recurrence && event.recurrenceEndDate) {
+                    Récurrence + fin
+                } @else if (event.recurrence) {
+                    Récurrence
+                } @else {
+                    Sans récurrence
+                }
+            </p>
         </div>
       }
     </div>

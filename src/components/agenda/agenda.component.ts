@@ -1,7 +1,9 @@
 
-import { Component, ChangeDetectionStrategy, signal, computed, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, output, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Activity } from '../enrollment-modal/enrollment-modal.component';
+
+export type ViewMode = 'patient' | 'activities';
 
 interface AgendaEvent {
   id: number;
@@ -15,8 +17,6 @@ interface AgendaEvent {
   recurrenceEndDate?: Date;
 }
 
-// FIX: Define a type for events that are processed for display. This type includes
-// the `dayIndex` property required for grid placement.
 type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
 
 @Component({
@@ -28,45 +28,55 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgendaComponent {
+  viewMode = input.required<ViewMode>();
   openEnrollment = output<Activity>();
+  viewModeChanged = output<ViewMode>();
 
   private mockEvents: AgendaEvent[] = [
-    { // No recurrence
+    { 
       id: 1,
       title: 'Art-thérapie',
       subtitle: 'MARCHE',
       participants: ['Patrice VIEUX'],
       start: new Date('2026-01-20T07:00:00'),
       end: new Date('2026-01-20T08:00:00'),
-      color: '#b91c1c', // red-700 (AA compliant)
+      color: '#b91c1c',
     },
-    { // Recurrence with end date
+    { 
       id: 2,
       title: 'Art-thérapie',
       subtitle: 'VIEUX',
       participants: ['Patrice VIEUX'],
       start: new Date('2026-01-22T14:00:00'),
       end: new Date('2026-01-22T15:30:00'),
-      color: '#6d28d9', // violet-700 (AA compliant)
+      color: '#6d28d9',
       recurrence: 'weekly',
       recurrenceEndDate: new Date('2026-02-15T00:00:00')
     },
-    { // Recurrence without end date
+    {
       id: 3,
       title: 'Médiation corporelle',
       subtitle: 'MARCHE',
       participants: ['Patrice VIEUX', 'Monthly group therapy'],
       start: new Date('2026-01-25T10:00:00'),
       end: new Date('2026-01-25T11:30:00'),
-      color: '#166534', // green-800 (AA compliant)
+      color: '#166534',
       recurrence: 'weekly'
     }
   ];
   
   TIME_LABELS = Array.from({ length: 15 }, (_, i) => `${(i + 6).toString().padStart(2, '0')}:00`);
-  HOURS = Array.from({ length: 14 * 2 }, (_, i) => i); // 30-min slots from 6:00 to 20:00
+  HOURS = Array.from({ length: 14 * 2 }, (_, i) => i);
 
-  currentDate = signal(new Date('2026-01-21T12:00:00')); // Start with a specific date
+  currentDate = signal(new Date('2026-01-21T12:00:00'));
+  
+  mockPatientName = 'BOUCHER FRANCOIS';
+  agendaTitle = computed(() => {
+    if (this.viewMode() === 'patient') {
+      return `Inscription ${this.mockPatientName} sur activité`;
+    }
+    return 'Agenda activités';
+  });
   
   weekDays = computed(() => {
     const startOfWeek = this.getStartOfWeek(this.currentDate());
@@ -98,7 +108,6 @@ export class AgendaComponent {
     
     this.mockEvents.forEach(event => {
       if (event.recurrence === 'weekly') {
-        // Handle recurring events
         let eventDate = new Date(event.start);
         while (eventDate <= weekEnd) {
           if (eventDate >= weekStart && (!event.recurrenceEndDate || eventDate <= event.recurrenceEndDate)) {
@@ -106,13 +115,12 @@ export class AgendaComponent {
               ...event,
               start: new Date(eventDate),
               end: new Date(new Date(eventDate).setHours(event.end.getHours(), event.end.getMinutes())),
-              dayIndex: eventDate.getDay() === 0 ? 6 : eventDate.getDay() - 1 // Monday is 0
+              dayIndex: eventDate.getDay() === 0 ? 6 : eventDate.getDay() - 1
             });
           }
           eventDate.setDate(eventDate.getDate() + 7);
         }
       } else {
-        // Handle single events
         if (event.start >= weekStart && event.start <= weekEnd) {
           events.push({
             ...event,
@@ -134,8 +142,6 @@ export class AgendaComponent {
   getEventStyle(event: DisplayableAgendaEvent) {
     const startHour = event.start.getHours() + event.start.getMinutes() / 60;
     const endHour = event.end.getHours() + event.end.getMinutes() / 60;
-    
-    // Grid starts at 6:00, 2 rows per hour
     const startRow = (startHour - 6) * 2 + 1;
     const endRow = (endHour - 6) * 2 + 1;
 
@@ -171,7 +177,10 @@ export class AgendaComponent {
           name: `${event.title} - ${event.subtitle}`,
           date: event.start.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
           time: `${event.start.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} - ${event.end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
-          capacity: 12 // Mock capacity
+          start: event.start,
+          capacity: 12,
+          isRecurring: !!event.recurrence,
+          recurrenceEndDate: event.recurrenceEndDate
       });
   }
 
@@ -183,20 +192,23 @@ export class AgendaComponent {
     startDate.setHours(hour, minute, 0, 0);
 
     const endDate = new Date(startDate);
-    endDate.setHours(startDate.getHours() + 1); // Default 1 hour duration
+    endDate.setHours(startDate.getHours() + 1);
 
     this.openEnrollment.emit({
         name: `Art-thérapie`,
         date: startDate.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
         time: `${startDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} - ${endDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
-        capacity: 12
+        start: startDate,
+        capacity: 12,
+        isRecurring: false,
+        recurrenceEndDate: undefined
     });
   }
 
   private getStartOfWeek(date: Date): Date {
     const d = new Date(date);
     const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
     return new Date(d.setDate(diff));
   }
 }

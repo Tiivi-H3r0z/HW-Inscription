@@ -34,15 +34,39 @@
 }
 .patient-context {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  padding-left: 1.5rem;
 }
-.context-label {
-  font-size: 11px;
-  opacity: 0.8;
-}
-.patient-name {
+.agenda-title {
   font-size: 14px;
   font-weight: 600;
+}
+
+.mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mode-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.8);
+  padding: 0.25rem 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.mode-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+.mode-btn.active {
+  background-color: var(--card-bg);
+  color: var(--indigo-deep);
+  border-color: var(--card-bg);
 }
 
 .view-selector {
@@ -241,4 +265,13 @@
   margin: 0;
   padding: 0;
   opacity: 0.9;
+}
+
+.event-recurrence-type {
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 9px;
+  font-style: italic;
+  opacity: 0.7;
+  white-space: nowrap;
 }
