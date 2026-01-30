@@ -5,10 +5,26 @@ import { AgendaComponent, ViewMode } from './components/agenda/agenda.component'
 
 @Component({
   selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
+  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EnrollmentModalComponent, AgendaComponent]
+  imports: [EnrollmentModalComponent, AgendaComponent],
+  template: `
+<app-agenda 
+  [viewMode]="viewMode()"
+  (openEnrollment)="handleOpenEnrollment($event)"
+  (viewModeChanged)="handleViewModeChange($event)">
+</app-agenda>
+
+@if (isModalVisible() && selectedActivity()) {
+  <app-enrollment-modal 
+    [activity]="selectedActivity()!"
+    [focusPatient]="viewMode() === 'patient' ? mockFocusPatient : null"
+    (close)="handleClose()"
+    (confirm)="handleConfirm($event)">
+  </app-enrollment-modal>
+}
+  `,
+  styles: []
 })
 export class AppComponent {
   isModalVisible = signal(false);

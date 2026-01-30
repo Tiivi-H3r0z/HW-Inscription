@@ -30,18 +30,663 @@ export interface Activity {
 export type EnrollmentScope = 
   | { type: 'this_event_only' }
   | { type: 'this_and_future', endCondition: 
-      | { type: 'indefinite' }
       | { type: 'by_date', date: string }
       | { type: 'by_count', count: number }
+      | { type: 'no_end_date' }
     };
 
 @Component({
   selector: 'app-enrollment-modal',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './enrollment-modal.component.html',
-  styleUrls: ['./enrollment-modal.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+<div class="modal-backdrop" (click)="onCancel()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <header class="modal-header">
+      <div>
+        <h2 class="activity-title">{{ activity().name }}</h2>
+        <p class="activity-meta">{{ activity().date }} • {{ activity().time }}</p>
+      </div>
+    </header>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body">
+      <!-- FOCUS PATIENT SECTION -->
+      @if (focusPatient(); as fp) {
+        @if (!fp.isEnrolled) {
+          <section class="focus-patient-section">
+            <h3 class="section-label">Inscription du patient</h3>
+            <div class="patient-card">
+              <div class="patient-info">
+                <span class="patient-name"><strong>{{ fp.lastName }}</strong> {{ fp.firstName }}</span>
+                <span class="patient-meta">{{ fp.room }} • {{ fp.sector }}</span>
+              </div>
+              <div class="patient-actions">
+                <button class="btn btn-primary" (click)="toggleEnrollment(fp.id)">
+                  Ajouter à la liste
+                </button>
+              </div>
+            </div>
+          </section>
+        }
+      }
+
+      <!-- RECURRENCE SCOPE SECTION -->
+      @if(activity().isRecurring) {
+        <section class="recurrence-section">
+          <div class="recurrence-group">
+            <div class="recurrence-info">
+               <span class="info-icon">🗓️</span>
+               <p><strong>Récurrence :</strong> {{ recurrenceDescription() }}</p>
+            </div>
+          
+            <div class="enrollment-options">
+              <div class="radio-option" [class.active]="enrollmentType() === 'single'" (click)="enrollmentType.set('single')">
+                <input type="radio" id="enroll-single" name="enrollmentType" value="single" [checked]="enrollmentType() === 'single'">
+                <label for="enroll-single">
+                  <span class="radio-title">Uniquement à cette séance</span>
+                </label>
+              </div>
+              
+              <div class="radio-option" [class.active]="enrollmentType() === 'series'" (click)="enrollmentType.set('series')">
+                 <input type="radio" id="enroll-series" name="enrollmentType" value="series" [checked]="enrollmentType() === 'series'">
+                 <label for="enroll-series">
+                  <span class="radio-title">Plusieurs séances</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          @if (enrollmentType() === 'series') {
+            <div class="series-options-panel">
+              <div class="series-end-options">
+                <div class="radio-option-inline" [class.active]="seriesEndCondition() === 'by_count'" (click)="seriesEndCondition.set('by_count')">
+                  <input type="radio" id="end-by-count" name="seriesEndCondition" value="by_count" [checked]="seriesEndCondition() === 'by_count'">
+                  <label for="end-by-count">Spécifier le nombre de séances</label>
+                </div>
+                <div class="radio-option-inline" [class.active]="seriesEndCondition() === 'no_end_date'" (click)="seriesEndCondition.set('no_end_date')">
+                  <input type="radio" id="end-none" name="seriesEndCondition" value="no_end_date" [checked]="seriesEndCondition() === 'no_end_date'">
+                  <label for="end-none">Pas de date de fin</label>
+                </div>
+              </div>
+
+              @if (seriesEndCondition() === 'by_count') {
+                <div class="series-options-sentence">
+                  <div class="stepper-group">
+                    <button class="stepper-btn" (click)="decrementSessions()" title="Moins de séances">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M3.75 7.25a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z" /></svg>
+                    </button>
+                    <input type="number" class="count-input-clean" min="1" [value]="seriesSessionCount()" (input)="onSeriesCountInput($event)">
+                    <button class="stepper-btn" (click)="incrementSessions()" title="Plus de séances">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+                    </button>
+                  </div>
+                  
+                  <span class="sentence-text">séances, jusqu'au</span>
+
+                  <div class="date-picker-wrapper">
+                    <input type="date" class="form-input-inline date-input-clean" [value]="seriesEndDate()" (input)="onSeriesDateInput($event)">
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- PATIENT ENROLLMENT SECTION -->
+      <section class="patient-enrollment-section">
+        
+        <div class="patient-list-container">
+          <div class="search-container">
+            <div class="search-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon">
+                <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 M10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
+              </svg>
+              <input type="text" class="form-input" placeholder="Rechercher un patient..." [value]="searchTerm()" (input)="onSearch($event)">
+            </div>
+
+            <div class="list-capacity-counter">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon">
+                  <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.255 1.139.872 1.139h9.47Z" />
+              </svg>
+              <span class="counter-text"><strong>{{ enrolledCount() }} / {{ activity().capacity }}</strong> inscrits</span>
+            </div>
+
+            <button class="btn btn-primary btn-add-patient">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+              <span>Ajouter un patient</span>
+            </button>
+          </div>
+          
+          <ul class="patient-list">
+            <li class="patient-list-header">
+              <span>Patient</span>
+              <span>Service</span>
+              <span>Médecin responsable</span>
+              <span>Lit</span>
+              <span></span>
+            </li>
+            @for (patient of enrolledDisplayList(); track patient.id) {
+              <li class="patient-row" 
+                  [class.is-focus-patient]="focusPatient() && patient.id === focusPatient()!.id">
+                <div class="patient-col name">
+                  <span><strong>{{ patient.lastName }}</strong> {{ patient.firstName }}</span>
+                  <span class="patient-subline">{{ patient.gender }} • né(e) le {{ patient.birthDate }}</span>
+                </div>
+                <div class="patient-col service">{{ patient.service }}</div>
+                <div class="patient-col doctor">{{ patient.responsibleDoctor }}</div>
+                <div class="patient-col room">{{ patient.room }}</div>
+                <div class="patient-col actions">
+                  <button class="btn-icon is-remove" (click)="toggleEnrollment(patient.id)" title="Supprimer l'inscription">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.75.75 0 0 0 .746.725h3.196a.75.75 0 0 0 .746-.725l.66-6.6a.75.75 0 0 0-1.492-.15l-.66 6.6H5.808l-.66-6.6a.75.75 0 0 0-1.492.15Z"/></svg>
+                  </button>
+                </div>
+              </li>
+            }
+
+            @if (enrolledDisplayList().length === 0) {
+               <li class="empty-state">Aucun patient inscrit.</li>
+            }
+          </ul>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="modal-footer">
+      <button class="btn btn-outline" (click)="onCancel()">Annuler</button>
+      <button class="btn btn-primary" (click)="onConfirm()" [disabled]="!hasChanges()">Confirmer les inscriptions</button>
+    </footer>
+
+  </div>
+</div>
+  `,
+  styles: [`
+/* Modal Layout & Backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  width: 90vw;
+  max-width: 920px;
+  height: 90vh;
+  max-height: 750px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* Modal Header */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--indigo-deep);
+  color: white;
+  flex-shrink: 0;
+}
+
+.activity-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.activity-meta {
+  font-size: 12px;
+  opacity: 0.9;
+  margin: 2px 0 0;
+}
+
+/* Modal Body */
+.modal-body {
+  padding: 1rem 1.5rem;
+  overflow-y: hidden;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--app-bg);
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem 0;
+}
+
+/* Focus Patient Card */
+.focus-patient-section {
+  margin-bottom: 1rem;
+  flex-shrink: 0;
+}
+
+.patient-card {
+  background-color: white;
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--indigo-deep);
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.patient-card .patient-name {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+.patient-card .patient-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.patient-card .patient-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Recurrence Section */
+.recurrence-section {
+  margin-bottom: 1.25rem;
+  flex-shrink: 0;
+}
+
+.recurrence-group {
+  background-color: white;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.recurrence-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--app-bg);
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 12px;
+}
+.recurrence-info p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.recurrence-info strong {
+  color: var(--text-primary);
+}
+.info-icon { font-size: 12px; }
+
+.enrollment-options {
+  display: flex;
+  padding: 0.5rem;
+  gap: 0.5rem;
+}
+
+.radio-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background-color: white;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  height: 32px;
+}
+.radio-option.active {
+  border-color: var(--indigo-deep);
+  background-color: var(--indigo-soft);
+  color: var(--indigo-deep);
+}
+.radio-option:hover {
+  border-color: var(--indigo-deep);
+}
+.radio-option input[type="radio"] {
+  accent-color: var(--indigo-deep);
+  margin: 0;
+}
+.radio-title {
+  font-weight: 500;
+  font-size: 12px;
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* Series Options Panel */
+.series-options-panel {
+  background-color: white;
+  border: 1px solid var(--border-color);
+  border-top: none;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+.recurrence-group:has(+ .series-options-panel) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.series-end-options {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.radio-option-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  cursor: pointer;
+}
+.radio-option-inline input[type="radio"] {
+  accent-color: var(--indigo-deep);
+  margin: 0;
+}
+.radio-option-inline label {
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.radio-option-inline.active label {
+  color: var(--text-primary);
+}
+
+
+.series-options-sentence {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.sentence-text {
+  font-weight: 500;
+}
+
+/* Stepper Control */
+.stepper-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  background-color: white;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 30px; /* Slightly taller for better visibility */
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 100%;
+  border: none;
+  background: #f8fafc;
+  color: var(--indigo-deep);
+  cursor: pointer;
+  transition: background-color 0.2s;
+  border-right: 1px solid var(--border-color);
+}
+.stepper-btn:last-child {
+  border-right: none;
+  border-left: 1px solid var(--border-color);
+}
+
+.stepper-btn:hover {
+  background-color: var(--indigo-soft);
+}
+.stepper-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.count-input-clean {
+  width: 40px;
+  height: 100%;
+  border: none;
+  background: white;
+  color: var(--text-primary);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.count-input-clean::-webkit-inner-spin-button, 
+.count-input-clean::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+
+.date-input-clean {
+  height: 30px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--app-bg);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-primary);
+  outline: none;
+  width: 130px;
+}
+.date-input-clean:focus {
+  border-color: var(--indigo-deep);
+  background-color: white;
+}
+
+/* Patient Enrollment Section */
+.patient-enrollment-section {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.patient-list-container {
+  background-color: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.search-wrapper {
+  position: relative;
+  width: 280px;
+  flex-shrink: 0;
+}
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+
+.form-input {
+  height: 32px;
+  width: 100%;
+  padding-left: 2.25rem;
+  padding-right: 0.75rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--app-bg);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+/* Capacity Counter Badge */
+.list-capacity-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  color: var(--indigo-deep);
+  background-color: var(--indigo-soft);
+  padding: 0 0.75rem;
+  height: 32px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.list-capacity-counter .icon { width: 14px; height: 14px; color: var(--indigo-deep); }
+.list-capacity-counter strong { font-weight: 700; }
+
+.btn-add-patient {
+  margin-left: auto;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Table styles */
+.patient-list-header {
+  display: grid;
+  grid-template-columns: 3fr 1.5fr 2fr 1fr 40px;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  list-style-type: none;
+}
+
+.patient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+.patient-row {
+  display: grid;
+  grid-template-columns: 3fr 1.5fr 2fr 1fr 40px;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 12px;
+}
+.patient-row:hover { background-color: #f0f9ff; }
+.patient-row.is-focus-patient {
+  background-color: var(--indigo-soft);
+  border-left: 3px solid var(--indigo-deep);
+}
+
+.patient-col {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+.patient-col.name { color: var(--text-primary); font-weight: 500; }
+.patient-col.name strong { font-weight: 700; }
+.patient-subline { font-size: 11px; color: var(--text-secondary); display: block; }
+
+.empty-state {
+  text-align: center;
+  padding: 2.5rem;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Modal Footer */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+  background-color: white;
+  flex-shrink: 0;
+}
+
+/* Button Styles */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 0.875rem;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-primary { background-color: var(--indigo-deep); color: white; border-color: var(--indigo-deep); }
+.btn-outline { background-color: white; color: var(--text-primary); border-color: var(--border-color); }
+
+.btn:disabled {
+  background-color: #ebedf2;
+  color: #747d8c;
+  border-color: #adb5bd;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background-color: white;
+  color: var(--text-secondary);
+}
+.btn-icon:hover { color: var(--indigo-deep); background-color: var(--indigo-soft); }
+.btn-icon svg { width: 14px; height: 14px; }
+.btn-icon.is-remove:hover { background-color: var(--error-bg); color: var(--error-text); }
+  `]
 })
 export class EnrollmentModalComponent {
   activity = input.required<Activity>();
@@ -59,58 +704,6 @@ export class EnrollmentModalComponent {
       { id: 6, lastName: 'BRETEZ', firstName: 'HELENE', name: 'BRETEZ, HELENE', gender: 'F', birthDate: '18/11/1955', room: 'CH 303', sector: 'Secteur A', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
       { id: 7, lastName: 'BOUCHIKHCHAME', firstName: 'HELENE', name: 'BOUCHIKHCHAME, HELENE', gender: 'F', birthDate: '05/02/1963', room: 'CH 401', sector: 'Secteur C', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
       { id: 8, lastName: 'BAETZ', firstName: 'NICOLE', name: 'BAETZ, NICOLE', gender: 'F', birthDate: '25/08/1949', room: 'CH 402', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [{ icon: 'Allergie', color: 'goldenrod', tooltip: 'Allergies connues'}], isEnrolled: false },
-      { id: 9, lastName: 'DUPONT', firstName: 'JEAN', name: 'DUPONT, JEAN', gender: 'M', birthDate: '10/10/1970', room: 'CH 403', sector: 'Secteur A', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 10, lastName: 'MARTIN', firstName: 'ALINE', name: 'MARTIN, ALINE', gender: 'F', birthDate: '03/04/1982', room: 'CH 501', sector: 'Secteur C', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 11, lastName: 'ADAM', firstName: 'PIERRE', name: 'ADAM, PIERRE', gender: 'M', birthDate: '14/07/1990', room: 'CH 101', sector: 'Secteur A', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 12, lastName: 'AUBERT', firstName: 'MARIE', name: 'AUBERT, MARIE', gender: 'F', birthDate: '19/06/1958', room: 'CH 102', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 13, lastName: 'CARON', firstName: 'JULIEN', name: 'CARON, JULIEN', gender: 'M', birthDate: '23/12/1975', room: 'CH 103', sector: 'Secteur C', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 14, lastName: 'CHARPENTIER', firstName: 'ANNE', name: 'CHARPENTIER, ANNE', gender: 'F', birthDate: '02/11/1965', room: 'CH 104', sector: 'Secteur A', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [{ icon: 'Allergie', color: 'goldenrod', tooltip: 'Allergies connues'}], isEnrolled: false },
-      { id: 15, lastName: 'CLEMENT', firstName: 'LUC', name: 'CLEMENT, LUC', gender: 'M', birthDate: '28/01/1988', room: 'CH 105', sector: 'Secteur B', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 16, lastName: 'ETIENNE', firstName: 'CHLOE', name: 'ETIENNE, CHLOE', gender: 'F', birthDate: '09/09/1999', room: 'CH 210', sector: 'Secteur C', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 17, lastName: 'EVRARD', firstName: 'THOMAS', name: 'EVRARD, THOMAS', gender: 'M', birthDate: '11/08/1978', room: 'CH 211', sector: 'Secteur A', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 18, lastName: 'FABRE', firstName: 'LAURA', name: 'FABRE, LAURA', gender: 'F', birthDate: '13/05/1992', room: 'CH 212', sector: 'Secteur B', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 19, lastName: 'FAVRE', firstName: 'ANTOINE', name: 'FAVRE, ANTOINE', gender: 'M', birthDate: '07/04/1969', room: 'CH 213', sector: 'Secteur C', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 20, lastName: 'GARNIER', firstName: 'CAMILLE', name: 'GARNIER, CAMILLE', gender: 'F', birthDate: '16/02/1980', room: 'CH 304', sector: 'Secteur A', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 21, lastName: 'GAUTHIER', firstName: 'LEA', name: 'GAUTHIER, LEA', gender: 'F', birthDate: '21/10/1995', room: 'CH 305', sector: 'Secteur B', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [{ icon: 'Chute', color: '#D32F2F', tooltip: 'Risque de chute élevé'}], isEnrolled: false },
-      { id: 22, lastName: 'GUERIN', firstName: 'HUGO', name: 'GUERIN, HUGO', gender: 'M', birthDate: '24/03/1973', room: 'CH 306', sector: 'Secteur C', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 23, lastName: 'HENRY', firstName: 'MANON', name: 'HENRY, MANON', gender: 'F', birthDate: '26/06/1987', room: 'CH 404', sector: 'Secteur A', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 24, lastName: 'HERVE', firstName: 'LOUIS', name: 'HERVE, LOUIS', gender: 'M', birthDate: '29/08/1953', room: 'CH 405', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 25, lastName: 'HUBERT', firstName: 'EMMA', name: 'HUBERT, EMMA', gender: 'F', birthDate: '30/12/1991', room: 'CH 406', sector: 'Secteur C', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 26, lastName: 'JACQUET', firstName: 'RAPHAEL', name: 'JACQUET, RAPHAEL', gender: 'M', birthDate: '04/10/1966', room: 'CH 502', sector: 'Secteur A', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 27, lastName: 'JOURDAN', firstName: 'JADE', name: 'JOURDAN, JADE', gender: 'F', birthDate: '06/07/2001', room: 'CH 503', sector: 'Secteur B', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 28, lastName: 'KLEIN', firstName: 'GABRIEL', name: 'KLEIN, GABRIEL', gender: 'M', birthDate: '08/01/1950', room: 'CH 504', sector: 'Secteur C', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 29, lastName: 'LAMBERT', firstName: 'LOUISE', name: 'LAMBERT, LOUISE', gender: 'F', birthDate: '12/02/1977', room: 'CH 116', sector: 'Secteur A', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 30, lastName: 'LANGLOIS', firstName: 'ARTHUR', name: 'LANGLOIS, ARTHUR', gender: 'M', birthDate: '15/04/1993', room: 'CH 117', sector: 'Secteur B', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [{ icon: 'Cardio', color: 'orange', tooltip: 'Surveillance cardiaque'}], isEnrolled: false },
-      { id: 31, lastName: 'LE GALL', firstName: 'ALICE', name: 'LE GALL, ALICE', gender: 'F', birthDate: '17/05/1984', room: 'CH 118', sector: 'Secteur C', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 32, lastName: 'NGUYEN', firstName: 'MOHAMED', name: 'NGUYEN, MOHAMED', gender: 'M', birthDate: '20/06/1961', room: 'CH 220', sector: 'Secteur A', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 33, lastName: 'NICOLAS', firstName: 'SARAH', name: 'NICOLAS, SARAH', gender: 'F', birthDate: '22/07/1998', room: 'CH 221', sector: 'Secteur B', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 34, lastName: 'OLIVIER', firstName: 'ADAM', name: 'OLIVIER, ADAM', gender: 'M', birthDate: '25/08/1971', room: 'CH 222', sector: 'Secteur C', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 35, lastName: 'PAYET', firstName: 'LINA', name: 'PAYET, LINA', gender: 'F', birthDate: '27/09/1989', room: 'CH 320', sector: 'Secteur A', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 36, lastName: 'PERRIN', firstName: 'JULES', name: 'PERRIN, JULES', gender: 'M', birthDate: '01/11/1956', room: 'CH 321', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 37, lastName: 'PICARD', firstName: 'ANNA', name: 'PICARD, ANNA', gender: 'F', birthDate: '03/12/1981', room: 'CH 322', sector: 'Secteur C', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 38, lastName: 'QUENTIN', firstName: 'NOAH', name: 'QUENTIN, NOAH', gender: 'M', birthDate: '05/01/1996', room: 'CH 420', sector: 'Secteur A', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 39, lastName: 'RENARD', firstName: 'EVA', name: 'RENARD, EVA', gender: 'F', birthDate: '07/02/1974', room: 'CH 421', sector: 'Secteur B', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [{ icon: 'Chute', color: '#D32F2F', tooltip: 'Risque de chute élevé'}], isEnrolled: false },
-      { id: 40, lastName: 'RICHARD', firstName: 'LIAM', name: 'RICHARD, LIAM', gender: 'M', birthDate: '09/03/1951', room: 'CH 422', sector: 'Secteur C', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 41, lastName: 'ROBERT', firstName: 'MIA', name: 'ROBERT, MIA', gender: 'F', birthDate: '11/04/1986', room: 'CH 520', sector: 'Secteur A', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 42, lastName: 'SANCHEZ', firstName: 'ETHAN', name: 'SANCHEZ, ETHAN', gender: 'M', birthDate: '13/05/1994', room: 'CH 521', sector: 'Secteur B', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 43, lastName: 'SAUVAGE', firstName: 'ROSE', name: 'SAUVAGE, ROSE', gender: 'F', birthDate: '15/06/1968', room: 'CH 522', sector: 'Secteur C', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 44, lastName: 'SCHMITT', firstName: 'LEO', name: 'SCHMITT, LEO', gender: 'M', birthDate: '17/07/1959', room: 'CH 125', sector: 'Secteur A', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 45, lastName: 'TESSIER', firstName: 'INES', name: 'TESSIER, INES', gender: 'F', birthDate: '19/08/1983', room: 'CH 126', sector: 'Secteur B', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 46, lastName: 'THOMAS', firstName: 'GABIN', name: 'THOMAS, GABIN', gender: 'M', birthDate: '21/09/2000', room: 'CH 127', sector: 'Secteur C', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 47, lastName: 'TRAN', firstName: 'VICTOR', name: 'TRAN, VICTOR', gender: 'M', birthDate: '23/10/1972', room: 'CH 225', sector: 'Secteur A', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 48, lastName: 'ULRICH', firstName: 'AMBRE', name: 'ULRICH, AMBRE', gender: 'F', birthDate: '25/11/1954', room: 'CH 226', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 49, lastName: 'VALENTIN', firstName: 'SACHA', name: 'VALENTIN, SACHA', gender: 'M', birthDate: '27/12/1979', room: 'CH 227', sector: 'Secteur C', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 50, lastName: 'VALLET', firstName: 'ELENA', name: 'VALLET, ELENA', gender: 'F', birthDate: '01/02/1997', room: 'CH 325', sector: 'Secteur A', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 51, lastName: 'VERDIER', firstName: 'TOM', name: 'VERDIER, TOM', gender: 'M', birthDate: '03/03/1964', room: 'CH 326', sector: 'Secteur B', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 52, lastName: 'WEBER', firstName: 'ZOE', name: 'WEBER, ZOE', gender: 'F', birthDate: '05/04/1957', room: 'CH 327', sector: 'Secteur C', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [{ icon: 'Cardio', color: 'orange', tooltip: 'Surveillance cardiaque'}], isEnrolled: false },
-      { id: 53, lastName: 'WEISS', firstName: 'AXEL', name: 'WEISS, AXEL', gender: 'M', birthDate: '07/05/1980', room: 'CH 425', sector: 'Secteur A', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 54, lastName: 'XAVIER', firstName: 'PAUL', name: 'XAVIER, PAUL', gender: 'M', birthDate: '09/06/1962', room: 'CH 426', sector: 'Secteur B', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 55, lastName: 'YVON', firstName: 'JULIETTE', name: 'YVON, JULIETTE', gender: 'F', birthDate: '11/07/1994', room: 'CH 427', sector: 'Secteur C', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 56, lastName: 'ZIMMER', firstName: 'OSCAR', name: 'ZIMMER, OSCAR', gender: 'M', birthDate: '13/08/1949', room: 'CH 525', sector: 'Secteur A', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
-      { id: 57, lastName: 'LEGRAND', firstName: 'MATHIS', name: 'LEGRAND, MATHIS', gender: 'M', birthDate: '15/09/1976', room: 'CH 130', sector: 'Secteur B', service: 'MEDECINE', responsibleDoctor: 'VIEUX PATRICE', alerts: [], isEnrolled: false },
-      { id: 58, lastName: 'GARNIER', firstName: 'LOUNA', name: 'GARNIER, LOUNA', gender: 'F', birthDate: '17/10/1988', room: 'CH 131', sector: 'Secteur C', service: 'CHIRURGIE', responsibleDoctor: 'AIEM ALAIN', alerts: [], isEnrolled: false },
-      { id: 59, lastName: 'ROUSSEAU', firstName: 'NOA', name: 'ROUSSEAU, NOA', gender: 'M', birthDate: '19/11/1999', room: 'CH 132', sector: 'Secteur A', service: 'PEDIATRIE', responsibleDoctor: 'DUPONT MARIE', alerts: [], isEnrolled: false },
-      { id: 60, lastName: 'POIRIER', firstName: 'ELISE', name: 'POIRIER, ELISE', gender: 'F', birthDate: '21/12/1967', room: 'CH 230', sector: 'Secteur B', service: 'GERIATRIE', responsibleDoctor: 'MARTIN LUC', alerts: [], isEnrolled: false },
   ];
 
   private workingCopyPatients = signal<Patient[]>([]);
@@ -119,23 +712,21 @@ export class EnrollmentModalComponent {
   private initialEnrolledIds = signal<Set<number>>(new Set());
   private initialScope = signal({
     enrollmentType: 'single' as 'single' | 'series',
-    seriesEndType: 'indefinite' as 'indefinite' | 'date' | 'count',
     seriesSessionCount: 3,
-    seriesEndDate: ''
+    seriesEndDate: '',
+    seriesEndCondition: 'by_count' as 'by_count' | 'no_end_date'
   });
 
   // --- CURRENT STATE MANAGEMENT ---
   searchTerm = signal('');
   enrollmentType = signal<'single' | 'series'>('single');
-  seriesEndType = signal<'indefinite' | 'date' | 'count'>('indefinite');
+  seriesEndCondition = signal<'by_count' | 'no_end_date'>('by_count');
   seriesEndDate = signal('');
   seriesSessionCount = signal<number>(3);
 
   enrolledCount = computed(() => this.workingCopyPatients().filter(p => p.isEnrolled).length);
   
-  // --- CHANGE DETECTION LOGIC ---
   hasChanges = computed(() => {
-    // 1. Check patient list changes
     const currentEnrolled = new Set(this.workingCopyPatients().filter(p => p.isEnrolled).map(p => p.id));
     const initialEnrolled = this.initialEnrolledIds();
     
@@ -144,14 +735,15 @@ export class EnrollmentModalComponent {
       if (!initialEnrolled.has(id)) return true;
     }
 
-    // 2. Check scope changes (if recurring)
     if (this.activity().isRecurring) {
       const init = this.initialScope();
       if (this.enrollmentType() !== init.enrollmentType) return true;
       if (this.enrollmentType() === 'series') {
-        if (this.seriesEndType() !== init.seriesEndType) return true;
-        if (this.seriesEndType() === 'count' && this.seriesSessionCount() !== init.seriesSessionCount) return true;
-        if (this.seriesEndType() === 'date' && this.seriesEndDate() !== init.seriesEndDate) return true;
+        if (this.seriesEndCondition() !== init.seriesEndCondition) return true;
+        if (this.seriesEndCondition() === 'by_count') {
+          if (this.seriesSessionCount() !== init.seriesSessionCount) return true;
+          if (this.seriesEndDate() !== init.seriesEndDate) return true;
+        }
       }
     }
 
@@ -165,57 +757,83 @@ export class EnrollmentModalComponent {
       return `Répété tous les ${day}s à ${time}`;
   });
 
-  private listSource = computed(() => {
-    const fp = this.focusPatient();
-    if (fp && !fp.isEnrolled) {
-      return this.workingCopyPatients().filter(p => p.id !== fp.id);
-    }
-    return this.workingCopyPatients();
-  });
-
-  private filteredListSource = computed(() => {
+  enrolledDisplayList = computed(() => {
     const term = this.searchTerm().toLowerCase();
-    if (!term) {
-      return this.listSource();
-    }
-    return this.listSource().filter(p => 
+    const list = this.workingCopyPatients().filter(p => p.isEnrolled);
+    
+    const filtered = term ? list.filter(p => 
       (p.lastName.toLowerCase() + ' ' + p.firstName.toLowerCase()).includes(term) ||
       p.name.toLowerCase().includes(term)
-    );
-  });
+    ) : list;
 
-  enrolledDisplayList = computed(() => {
-    return this.filteredListSource()
-      .filter(p => p.isEnrolled)
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return filtered.sort((a, b) => a.name.localeCompare(b.name));
   });
 
   constructor() {
     effect(() => {
       const fp = this.focusPatient();
-      const initial = this.initialPatients.filter(p => !fp || p.id !== fp.id);
-      const allPatients = fp ? [...initial, fp] : [...initial];
-      
+      const allPatients = fp ? [...this.initialPatients, fp] : [...this.initialPatients];
       const patientsCopy = allPatients.map(p => ({...p, alerts: [...p.alerts]}));
-      
       this.workingCopyPatients.set(patientsCopy);
 
-      // Record initial enrolled IDs and initial scope once during initialization
       untracked(() => {
+        // Init end date based on default count
+        this.updateDateFromCount(this.seriesSessionCount());
+
         this.initialEnrolledIds.set(new Set(patientsCopy.filter(p => p.isEnrolled).map(p => p.id)));
         this.initialScope.set({
           enrollmentType: this.enrollmentType(),
-          seriesEndType: this.seriesEndType(),
           seriesSessionCount: this.seriesSessionCount(),
-          seriesEndDate: this.seriesEndDate()
+          seriesEndDate: this.seriesEndDate(),
+          seriesEndCondition: this.seriesEndCondition()
         });
       });
     });
   }
 
   onSearch(event: Event) { this.searchTerm.set((event.target as HTMLInputElement).value); }
-  onSeriesCountInput(event: Event) { this.seriesSessionCount.set(+(event.target as HTMLInputElement).value); }
-  onSeriesDateInput(event: Event) { this.seriesEndDate.set((event.target as HTMLInputElement).value); }
+
+  private updateDateFromCount(count: number) {
+    const start = this.activity().start;
+    const end = new Date(start);
+    // Assuming weekly recurrence
+    end.setDate(start.getDate() + (count - 1) * 7);
+    this.seriesEndDate.set(end.toISOString().split('T')[0]);
+  }
+
+  private updateCountFromDate(dateStr: string) {
+    const start = this.activity().start;
+    const end = new Date(dateStr);
+    const diffInMs = end.getTime() - start.getTime();
+    const diffInDays = diffInMs / (1000 * 60 * 60 * 24);
+    const count = Math.max(1, Math.floor(diffInDays / 7) + 1);
+    this.seriesSessionCount.set(count);
+  }
+
+  incrementSessions() {
+    const newCount = this.seriesSessionCount() + 1;
+    this.seriesSessionCount.set(newCount);
+    this.updateDateFromCount(newCount);
+  }
+
+  decrementSessions() {
+    const newCount = Math.max(1, this.seriesSessionCount() - 1);
+    this.seriesSessionCount.set(newCount);
+    this.updateDateFromCount(newCount);
+  }
+
+  onSeriesCountInput(event: Event) { 
+    const count = Math.max(1, +(event.target as HTMLInputElement).value);
+    this.seriesSessionCount.set(count);
+    this.updateDateFromCount(count);
+  }
+
+  onSeriesDateInput(event: Event) { 
+    const dateStr = (event.target as HTMLInputElement).value;
+    if (!dateStr) return;
+    this.seriesEndDate.set(dateStr);
+    this.updateCountFromDate(dateStr);
+  }
 
   toggleEnrollment(patientId: number) {
     this.workingCopyPatients.update(patients => 
@@ -227,16 +845,13 @@ export class EnrollmentModalComponent {
     if (!this.hasChanges()) return;
 
     const fp = this.focusPatient();
-    const initial = this.initialPatients.filter(p => !fp || p.id !== fp.id);
-    const initialPlusFocus = fp ? [...initial, fp] : initial;
-
+    const initialPlusFocus = fp ? [...this.initialPatients, fp] : this.initialPatients;
     const initialStateMap = new Map(initialPlusFocus.map(p => [p.id, p.isEnrolled]));
-    const finalState = this.workingCopyPatients();
     
     const enrolled: number[] = [];
     const unenrolled: number[] = [];
 
-    finalState.forEach(p => {
+    this.workingCopyPatients().forEach(p => {
         const initial = initialStateMap.get(p.id);
         if (p.isEnrolled && !initial) enrolled.push(p.id);
         else if (!p.isEnrolled && initial) unenrolled.push(p.id);
@@ -246,12 +861,9 @@ export class EnrollmentModalComponent {
     if (!this.activity().isRecurring || this.enrollmentType() === 'single') {
         scope = { type: 'this_event_only' };
     } else {
-        const endType = this.seriesEndType();
-        if (endType === 'indefinite') {
-            scope = { type: 'this_and_future', endCondition: { type: 'indefinite' } };
-        } else if (endType === 'date') {
-            scope = { type: 'this_and_future', endCondition: { type: 'by_date', date: this.seriesEndDate() } };
-        } else { // count
+        if (this.seriesEndCondition() === 'no_end_date') {
+            scope = { type: 'this_and_future', endCondition: { type: 'no_end_date' }};
+        } else {
             scope = { type: 'this_and_future', endCondition: { type: 'by_count', count: this.seriesSessionCount() } };
         }
     }
@@ -259,7 +871,5 @@ export class EnrollmentModalComponent {
     this.confirm.emit({ enrolled, unenrolled, scope });
   }
 
-  onCancel() {
-    this.close.emit();
-  }
+  onCancel() { this.close.emit(); }
 }

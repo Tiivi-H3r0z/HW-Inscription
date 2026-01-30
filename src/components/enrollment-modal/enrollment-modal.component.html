@@ -22,11 +22,6 @@
                 <span class="patient-name"><strong>{{ fp.lastName }}</strong> {{ fp.firstName }}</span>
                 <span class="patient-meta">{{ fp.room }} • {{ fp.sector }}</span>
               </div>
-              <div class="patient-alerts">
-                @for(alert of fp.alerts; track alert.tooltip) {
-                  <span class="alert-badge" [title]="alert.tooltip" [style.--alert-color]="alert.color">{{ alert.icon }}</span>
-                }
-              </div>
               <div class="patient-actions">
                 <button class="btn btn-primary" (click)="toggleEnrollment(fp.id)">
                   Ajouter à la liste
@@ -40,55 +35,61 @@
       <!-- RECURRENCE SCOPE SECTION -->
       @if(activity().isRecurring) {
         <section class="recurrence-section">
-          <h3 class="section-title">Portée de l'inscription</h3>
-
-          <div class="recurrence-info">
-             <span class="info-icon">🗓️</span>
-             <p><strong>Récurrence :</strong> {{ recurrenceDescription() }}</p>
-          </div>
-        
-          <div class="enrollment-options">
-            <div class="radio-option" (click)="enrollmentType.set('single')">
-              <input type="radio" id="enroll-single" name="enrollmentType" value="single" [checked]="enrollmentType() === 'single'">
-              <label for="enroll-single">
-                <span class="radio-title">Uniquement à cette séance</span>
-                <span class="radio-description">L'inscription ne s'appliquera qu'à la séance du {{ activity().date }}.</span>
-              </label>
+          <div class="recurrence-group">
+            <div class="recurrence-info">
+               <span class="info-icon">🗓️</span>
+               <p><strong>Récurrence :</strong> {{ recurrenceDescription() }}</p>
             </div>
-            
-            <div class="radio-option" (click)="enrollmentType.set('series')">
-               <input type="radio" id="enroll-series" name="enrollmentType" value="series" [checked]="enrollmentType() === 'series'">
-               <label for="enroll-series">
-                <span class="radio-title">Pour cette séance et les suivantes</span>
-                <span class="radio-description">Inscrire le patient à une série de séances.</span>
-              </label>
+          
+            <div class="enrollment-options">
+              <div class="radio-option" [class.active]="enrollmentType() === 'single'" (click)="enrollmentType.set('single')">
+                <input type="radio" id="enroll-single" name="enrollmentType" value="single" [checked]="enrollmentType() === 'single'">
+                <label for="enroll-single">
+                  <span class="radio-title">Uniquement à cette séance</span>
+                </label>
+              </div>
+              
+              <div class="radio-option" [class.active]="enrollmentType() === 'series'" (click)="enrollmentType.set('series')">
+                 <input type="radio" id="enroll-series" name="enrollmentType" value="series" [checked]="enrollmentType() === 'series'">
+                 <label for="enroll-series">
+                  <span class="radio-title">Plusieurs séances</span>
+                </label>
+              </div>
             </div>
           </div>
 
           @if (enrollmentType() === 'series') {
-            <div class="series-options">
-              <h4 class="series-options-label">Fin de l'inscription</h4>
-              <div class="radio-option" (click)="seriesEndType.set('indefinite')">
-                <input type="radio" id="end-indefinite" name="seriesEndType" value="indefinite" [checked]="seriesEndType() === 'indefinite'">
-                <label for="end-indefinite">
-                  <span class="radio-title">Sans date de fin</span>
-                </label>
+            <div class="series-options-panel">
+              <div class="series-end-options">
+                <div class="radio-option-inline" [class.active]="seriesEndCondition() === 'by_count'" (click)="seriesEndCondition.set('by_count')">
+                  <input type="radio" id="end-by-count" name="seriesEndCondition" value="by_count" [checked]="seriesEndCondition() === 'by_count'">
+                  <label for="end-by-count">Spécifier le nombre de séances</label>
+                </div>
+                <div class="radio-option-inline" [class.active]="seriesEndCondition() === 'no_end_date'" (click)="seriesEndCondition.set('no_end_date')">
+                  <input type="radio" id="end-none" name="seriesEndCondition" value="no_end_date" [checked]="seriesEndCondition() === 'no_end_date'">
+                  <label for="end-none">Pas de date de fin</label>
+                </div>
               </div>
-              <div class="radio-option" (click)="seriesEndType.set('count')">
-                <input type="radio" id="end-count" name="seriesEndType" value="count" [checked]="seriesEndType() === 'count'">
-                <label for="end-count" class="radio-label-inline">
-                  <span class="radio-title">Après</span>
-                  <input type="number" class="form-input-inline" min="1" [value]="seriesSessionCount()" (input)="onSeriesCountInput($event)" (click)="$event.stopPropagation()">
-                  <span class="radio-title">séance(s)</span>
-                </label>
-              </div>
-              <div class="radio-option" (click)="seriesEndType.set('date')">
-                <input type="radio" id="end-date" name="seriesEndType" value="date" [checked]="seriesEndType() === 'date'">
-                <label for="end-date" class="radio-label-inline">
-                   <span class="radio-title">Le</span>
-                   <input type="date" class="form-input-inline" [value]="seriesEndDate()" (input)="onSeriesDateInput($event)" (click)="$event.stopPropagation()">
-                </label>
-              </div>
+
+              @if (seriesEndCondition() === 'by_count') {
+                <div class="series-options-sentence">
+                  <div class="stepper-group">
+                    <button class="stepper-btn" (click)="decrementSessions()" title="Moins de séances">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M3.75 7.25a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z" /></svg>
+                    </button>
+                    <input type="number" class="count-input-clean" min="1" [value]="seriesSessionCount()" (input)="onSeriesCountInput($event)">
+                    <button class="stepper-btn" (click)="incrementSessions()" title="Plus de séances">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+                    </button>
+                  </div>
+                  
+                  <span class="sentence-text">séances, jusqu'au</span>
+
+                  <div class="date-picker-wrapper">
+                    <input type="date" class="form-input-inline date-input-clean" [value]="seriesEndDate()" (input)="onSeriesDateInput($event)">
+                  </div>
+                </div>
+              }
             </div>
           }
         </section>
@@ -99,7 +100,6 @@
         
         <div class="patient-list-container">
           <div class="search-container">
-            <!-- 1. Search Input (Gray background per request) -->
             <div class="search-wrapper">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon">
                 <path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 M10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" />
@@ -107,7 +107,6 @@
               <input type="text" class="form-input" placeholder="Rechercher un patient..." [value]="searchTerm()" (input)="onSearch($event)">
             </div>
 
-            <!-- 2. Capacity Counter -->
             <div class="list-capacity-counter">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon">
                   <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.255 1.139.872 1.139h9.47Z" />
@@ -115,7 +114,6 @@
               <span class="counter-text"><strong>{{ enrolledCount() }} / {{ activity().capacity }}</strong> inscrits</span>
             </div>
 
-            <!-- 3. Add Button (Right Aligned) -->
             <button class="btn btn-primary btn-add-patient">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
               <span>Ajouter un patient</span>
@@ -128,7 +126,7 @@
               <span>Service</span>
               <span>Médecin responsable</span>
               <span>Lit</span>
-              <span></span> <!-- Action column placeholder -->
+              <span></span>
             </li>
             @for (patient of enrolledDisplayList(); track patient.id) {
               <li class="patient-row" 
