@@ -1,0 +1,93 @@
+<div class="occ-card" 
+      [class.is-focused]="isFocused()"
+      [class.is-loading]="isLoading()" 
+      [class.is-full]="status() === 'full'"
+      [class.is-available]="status() === 'available'"
+      [class.is-enrolled]="status() === 'enrolled'"
+      (click)="onRequestCheckAvailability()">
+  
+  <div class="occ-main-info">
+    <div class="occ-time">{{ occurrence().start | date:'HH:mm' }} - {{ occurrence().end | date:'HH:mm' }}</div>
+    <div class="occ-act-name">{{ activityName() }}</div>
+    
+    @if (status() === 'idle') {
+      <div class="hover-hint">Voir la disponibilité</div>
+    }
+    
+    @if (status() === 'full') {
+      <span class="full-label">Complet</span>
+      <span class="full-sub-label">Essayez un autre créneau</span>
+    }
+  </div>
+
+  @if (status() === 'available') {
+    <div class="recurrence-form-container" (click)="$event.stopPropagation()">
+      <!-- Choix Type -->
+      <div class="toggle-row">
+        <button class="toggle-option" [class.active]="config().type === 'single'" (click)="updateConfig({type: 'single'})">
+          <span class="radio-circle"></span>
+          1 seule séance
+        </button>
+        <button class="toggle-option" [class.active]="config().type === 'series'" (click)="updateConfig({type: 'series'})">
+          <span class="radio-circle"></span>
+          Plusieurs séances
+        </button>
+      </div>
+
+      <!-- Sous-options Série -->
+      @if (config().type === 'series') {
+        <div class="series-details">
+          
+          <!-- Ligne Compteur + Date -->
+          <div class="count-selector-row" [class.is-disabled]="config().endCondition === 'no_end_date'">
+            <div class="hw-stepper" [class.disabled]="config().endCondition === 'no_end_date'">
+              <button class="stepper-btn" (click)="adjustCount(-1)" [disabled]="config().endCondition === 'no_end_date'" aria-label="diminuer le nombre de séances">-</button>
+              <span class="stepper-val">{{ config().count }}</span>
+              <button class="stepper-btn" (click)="adjustCount(1)" [disabled]="config().endCondition === 'no_end_date'" aria-label="augmenter le nombre de séances">+</button>
+            </div>
+            
+            <span class="label-text">séances</span>
+            
+            <div class="hw-date-input-wrapper">
+              <input type="date" class="hw-date-input" 
+                [value]="config().endDate" 
+                (input)="onDateChange($event)" 
+                [disabled]="config().endCondition === 'no_end_date'"
+                aria-label="date de fin de la récurrence">
+            </div>
+          </div>
+
+          <!-- Case à cocher Pas de date de fin -->
+          <div class="no-end-row">
+            <label class="checkbox-label">
+              <input type="checkbox" 
+                     [checked]="config().endCondition === 'no_end_date'" 
+                     (change)="toggleNoEndDate($event)">
+              Pas de date de fin
+            </label>
+          </div>
+
+        </div>
+      }
+      
+      <div class="actions-row">
+          <button class="hw-btn hw-btn-outline" (click)="onCancelClick()">Annuler</button>
+          <button class="hw-btn hw-btn-primary" (click)="onEnrollClick()">Inscrire</button>
+      </div>
+    </div>
+  }
+
+  @if (status() === 'loading') {
+    <div class="loader-overlay">
+      <div class="spinner-sm"></div>
+      <span class="loader-text">Vérification de la disponibilité...</span>
+    </div>
+  }
+
+  @if (status() === 'enrolled') {
+    <div class="enrollment-success-container">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="success-icon"><path fill-rule="evenodd" d="M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14Zm3.84-8.78a.75.75 0 0 0-1.08-1.04l-3.04 3.04-1.46-1.46a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.6-3.6Z" clip-rule="evenodd" /></svg>
+        <p class="success-text">{{ confirmationMessage() }}</p>
+    </div>
+  }
+</div>

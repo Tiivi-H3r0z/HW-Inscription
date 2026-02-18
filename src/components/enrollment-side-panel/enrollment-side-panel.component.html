@@ -1,0 +1,126 @@
+<div class="side-panel-backdrop" (click)="handleClose()">
+  <div class="side-panel" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <header class="panel-header">
+      <div class="header-content">
+        @if (view() === 'occurrence') {
+          <button class="btn-icon back-btn" (click)="goBack()" title="Retour">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M9.78 4.22a.75.75 0 0 1 0 1.06L7.06 8l2.72 2.72a.75.75 0 1 1-1.06 1.06L5.47 8.53a.75.75 0 0 1 0-1.06l3.25-3.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>
+          </button>
+          <h2 class="panel-title">{{ currentSelection()?.selectedName }}</h2>
+        } @else {
+          <h2 class="panel-title">Sélectionner une activité</h2>
+        }
+      </div>
+      <button class="btn-icon close-btn" (click)="handleClose()" title="Fermer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4.22 4.22a.75.75 0 0 1 1.06 0L8 6.94l2.72-2.72a.75.75 0 1 1-1.06 1.06L9.06 8l2.72 2.72a.75.75 0 1 1-1.06 1.06L8 9.06l-2.72 2.72a.75.75 0 0 1-1.06-1.06L6.94 8 4.22 5.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+      </button>
+    </header>
+
+    <!-- BODY -->
+    <div class="panel-body">
+      
+      <!-- VUE 1 : ARBORESCENCE -->
+      <div class="view-container" [class.active]="view() === 'activity'" [class.slide-out]="view() === 'occurrence'">
+        <div class="search-section">
+          <div class="search-wrapper">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="search-icon"><path fill-rule="evenodd" d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 0 0-1.06-1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" /></svg>
+            <input type="text" placeholder="Rechercher un atelier..." class="hw-input" [value]="searchTerm()" (input)="onSearch($event)">
+          </div>
+        </div>
+
+        <div class="hierarchy-scroll">
+          @for (cat of hierarchy; track cat.id) {
+            <div class="row-container level-1" [class.is-expanded]="isExpanded(cat.id)">
+              <button class="toggle-action" (click)="toggleExpand(cat.id, $event)" [attr.aria-expanded]="isExpanded(cat.id) ? 'true' : 'false'">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="chevron"><path fill-rule="evenodd" d="M6.22 4.22a.75.75 0 0 0 0 1.06L8.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L10.53 8.53a.75.75 0 0 0 0-1.06L7.28 4.22a.75.75 0 0 0-1.06 0Z" clip-rule="evenodd" /></svg>
+              </button>
+              <div class="select-action" (click)="selectNode(cat)">
+                <span class="node-text">{{ cat.name }}</span>
+              </div>
+            </div>
+
+            @if (isExpanded(cat.id)) {
+              <div class="sub-levels">
+                @for (sub of cat.children; track sub.id) {
+                  <div class="row-container level-2" [class.is-expanded]="isExpanded(sub.id)">
+                    <button class="toggle-action" (click)="toggleExpand(sub.id, $event)">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="chevron"><path fill-rule="evenodd" d="M6.22 4.22a.75.75 0 0 0 0 1.06L8.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L10.53 8.53a.75.75 0 0 0 0-1.06L7.28 4.22a.75.75 0 0 0-1.06 0Z" clip-rule="evenodd" /></svg>
+                    </button>
+                    <div class="select-action" (click)="selectNode(sub)">
+                      <span class="node-text">{{ sub.name }}</span>
+                    </div>
+                  </div>
+
+                  @if (isExpanded(sub.id)) {
+                    <div class="sub-levels">
+                      @for (act of sub.children; track act.id) {
+                        <div class="row-container level-3">
+                          <div class="indent-spacer"></div>
+                          <div class="select-action" (click)="selectNode(act)">
+                            <span class="node-text">{{ act.name }}</span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- VUE 2 : PLANNING -->
+      <div class="view-container" [class.active]="view() === 'occurrence'">
+        
+        <!-- Focus Overlay: Appears only when a card is focused (loading or available selection) -->
+        @if (focusedCardId() !== null) {
+          <div class="focus-overlay"></div>
+        }
+
+        <div class="scrollable-content">
+          @for (month of groupedOccurrences(); track month.monthLabel) {
+            <div class="month-sep">{{ month.monthLabel }}</div>
+            @for (day of month.days; track day.dayKey) {
+              <div class="day-group">
+                <div class="date-side">
+                  <span class="day-num">{{ day.dayNumber }}</span>
+                  <span class="day-label">{{ day.dayName }}</span>
+                </div>
+                <div class="cards-side">
+                  @for (occ of day.occurrences; track occ.id) {
+                    <app-appointment-card
+                      [occurrence]="occ"
+                      [status]="getStatus(occ.id)"
+                      [config]="getConfig(occ.id)"
+                      [isLoading]="loadingCardId() === occ.id"
+                      [isFocused]="focusedCardId() === occ.id"
+                      [activityName]="getActivityName(occ.activityTypeId)"
+                      [confirmationMessage]="enrollmentConfirmation()[occ.id] || ''"
+                      (checkAvailabilityRequest)="checkAvailability($event)"
+                      (enrollRequest)="handleEnroll($event)"
+                      (cancelRequest)="handleCancel($event)"
+                      (configChange)="handleConfigChange($event)">
+                    </app-appointment-card>
+                  }
+                </div>
+              </div>
+            }
+          } @empty {
+            <div class="empty-state">Aucune séance trouvée pour cette sélection.</div>
+          }
+        </div>
+
+        <footer class="sticky-footer">
+          <button class="hw-btn hw-btn-primary hw-btn-full" (click)="handleCreateNew()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="icon-plus"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+            <span>Créer un nouveau RDV</span>
+          </button>
+        </footer>
+      </div>
+
+    </div>
+  </div>
+</div>
