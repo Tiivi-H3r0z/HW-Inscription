@@ -1,6 +1,6 @@
 
 import { Component, ChangeDetectionStrategy, signal, computed, output, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { Activity } from '../enrollment-modal/enrollment-modal.component';
 
 export type ViewMode = 'patient' | 'activities';
@@ -21,15 +21,15 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
 
 @Component({
   selector: 'app-agenda',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NgOptimizedImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 <div class="agenda-container">
   <!-- HEADER -->
   <header class="agenda-header">
     <div class="header-left">
-      <img src="https://www.evolucare.com/wp-content/uploads/2023/10/logo-evolucare-baseline-quadri.svg" alt="Evolucare Logo" class="logo">
+      <!-- Use NgOptimizedImage for performance as per guidelines -->
+      <img ngSrc="https://www.evolucare.com/wp-content/uploads/2023/10/logo-evolucare-baseline-quadri.svg" alt="Evolucare Logo" class="logo" width="150" height="24" priority>
       <div class="mode-toggle">
         <button 
           class="mode-btn" 
@@ -70,6 +70,12 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
         </button>
         <span class="date-range">{{ dateRangeDisplay() }}</span>
      </div>
+     @if (viewMode() === 'patient') {
+        <button class="btn btn-primary btn-add-activity" (click)="addActivityRequest.emit()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" /></svg>
+          <span>Ajouter une activité</span>
+        </button>
+      }
   </div>
 
   <!-- CALENDAR GRID -->
@@ -166,8 +172,14 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
   align-items: center;
   gap: 1.5rem;
 }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
 .logo {
   height: 24px;
+  width: auto;
 }
 .patient-context {
   display: flex;
@@ -231,6 +243,9 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
 
 /* Date Navigation */
 .date-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
@@ -412,12 +427,48 @@ type DisplayableAgendaEvent = AgendaEvent & { dayIndex: number };
   opacity: 0.7;
   white-space: nowrap;
 }
+
+/* Button Styles */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 0.875rem;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-primary { 
+  background-color: var(--indigo-deep); 
+  color: white; 
+  border-color: var(--indigo-deep); 
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn-primary svg {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-add-activity {
+  gap: 0.5rem;
+}
   `]
 })
 export class AgendaComponent {
   viewMode = input.required<ViewMode>();
   openEnrollment = output<Activity>();
   viewModeChanged = output<ViewMode>();
+  addActivityRequest = output<void>();
 
   private mockEvents: AgendaEvent[] = [
     { 

@@ -2,36 +2,45 @@
 import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { EnrollmentModalComponent, Activity, EnrollmentScope, Patient } from './components/enrollment-modal/enrollment-modal.component';
 import { AgendaComponent, ViewMode } from './components/agenda/agenda.component';
+import { EnrollmentSidePanelComponent, ActivityType, Occurrence, CardRecurrenceConfig } from './components/enrollment-side-panel/enrollment-side-panel.component';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EnrollmentModalComponent, AgendaComponent],
+  imports: [EnrollmentModalComponent, AgendaComponent, EnrollmentSidePanelComponent],
   template: `
 <app-agenda 
   [viewMode]="viewMode()"
   (openEnrollment)="handleOpenEnrollment($event)"
-  (viewModeChanged)="handleViewModeChange($event)">
+  (viewModeChanged)="handleViewModeChange($event)"
+  (addActivityRequest)="handleOpenSidePanel()">
 </app-agenda>
 
 @if (isModalVisible() && selectedActivity()) {
   <app-enrollment-modal 
     [activity]="selectedActivity()!"
     [focusPatient]="viewMode() === 'patient' ? mockFocusPatient : null"
-    (close)="handleClose()"
-    (confirm)="handleConfirm($event)">
+    (close)="handleCloseModal()"
+    (confirm)="handleConfirmModal($event)">
   </app-enrollment-modal>
+}
+
+@if (isSidePanelVisible()) {
+  <app-enrollment-side-panel
+    [patient]="mockFocusPatient"
+    (close)="handleCloseSidePanel()"
+    (createNewRdv)="handleCreateNewRdv($event)">
+  </app-enrollment-side-panel>
 }
   `,
   styles: []
 })
 export class AppComponent {
   isModalVisible = signal(false);
+  isSidePanelVisible = signal(false);
   selectedActivity = signal<Activity | null>(null);
   viewMode = signal<ViewMode>('activities');
 
-  // The focus patient is now managed at the app level, and only passed to the modal in the correct context.
   mockFocusPatient: Patient = {
     id: 101,
     lastName: 'MARCHAND',
@@ -47,23 +56,55 @@ export class AppComponent {
     isEnrolled: false,
   };
 
+  // --- Modal Methods ---
   handleOpenEnrollment(activity: Activity) {
     this.selectedActivity.set(activity);
     this.isModalVisible.set(true);
   }
 
-  handleClose() {
+  handleCloseModal() {
     this.isModalVisible.set(false);
     this.selectedActivity.set(null);
     console.log('Modal closed');
   }
 
-  handleConfirm(enrollment: { enrolled: number[], unenrolled: number[], scope: EnrollmentScope }) {
+  handleConfirmModal(enrollment: { enrolled: number[], unenrolled: number[], scope: EnrollmentScope }) {
     this.isModalVisible.set(false);
     this.selectedActivity.set(null);
-    console.log('Enrollment confirmed:', enrollment);
+    console.log('Enrollment confirmed via Modal:', enrollment);
   }
 
+  // --- Side Panel Methods ---
+  handleOpenSidePanel() {
+    this.isSidePanelVisible.set(true);
+  }
+
+  handleCloseSidePanel() {
+    this.isSidePanelVisible.set(false);
+    console.log('Side panel closed');
+  }
+
+  handleCreateNewRdv(activityType: ActivityType) {
+    this.isSidePanelVisible.set(false);
+    
+    const startDate = new Date();
+    startDate.setHours(startDate.getHours() + 1, 0, 0, 0);
+    const endDate = new Date(startDate);
+    endDate.setHours(startDate.getHours() + 1);
+
+    const newActivity: Activity = {
+      name: activityType.name,
+      date: startDate.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      time: `${startDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} - ${endDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+      start: startDate,
+      capacity: activityType.capacity,
+      isRecurring: false
+    };
+    
+    this.handleOpenEnrollment(newActivity);
+  }
+
+  // --- Global Methods ---
   handleViewModeChange(mode: ViewMode) {
     this.viewMode.set(mode);
   }
